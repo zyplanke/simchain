@@ -1,0 +1,60 @@
+[build-system]
+requires = ["setuptools>=80"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "simchain"
+version = "1.0.0"
+description = "A simple blockchain simulator for education and research"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "Unlicense"
+license-files = ["LICENSE"]
+keywords = ["blockchain", "bitcoin", "simulator", "education"]
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Operating System :: OS Independent",
+]
+dependencies = []
+
+[project.optional-dependencies]
+lbc = ["numpy>=2.0"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.4",
+    "ruff>=0.17.2",
+]
+
+[project.urls]
+Homepage = "https://github.com/zyplanke/simchain"
+Repository = "https://github.com/zyplanke/simchain"
+
+[tool.setuptools.packages.find]
+include = ["simchain*"]
+
+[tool.setuptools.package-data]
+simchain = ["py.typed"]
+
+[tool.uv]
+package = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+extend-exclude = [".idea", ".venv", "build", "dist"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B"]
+ignore = ["E402", "E501", "E741"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["simchain"]

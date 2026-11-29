@@ -1,176 +1,167 @@
-Simchain
-========
+# Simchain
 
-Simchain is a blockchain simulator for education and research purpose by Dr.Pei at the sponsor of Hubei University of technology.
+Simchain 是一个用于教学与研究的简易区块链模拟器，主要参考比特币的核心机制实现。
+项目由湖北工业大学的 Pei 博士发起。
 
+## 版本
 
+当前版本：1.0.0
 
-Version
-=======
-Current:1.0.0
+## 环境要求
 
-Requirements
-=======
-Python 3
+- Python 3.11+
 
-Installation
-=======
-$ pip install simchain
+## 安装
 
-Or
+从 PyPI 安装：
 
-$ python setup.py install
-
-
-Usage
-========
-* Education. Like a bitcoin simulator,the users can directly understand the data flowing for peers to peers.
-* Research. Reseachers can use it for algrithms testing. It will be also used as a network delay and pressure testing tools in the future.
-
-Algorithm
-========
-* Hash function: double sha256 algorithm
-* DSA: ECDSA
-* Lattice-based cryptography is discussed
-
-Data type defination
-========
-Simchain is more likely a bitcoin simulator by far, so the user-defined data types are similar with bitcoin.
-* Pointer ---A pointer to a transaction unspent output
-* Vin    --- value input unit
-* Vout   --- value output unit
-* UTXO   ---- unspent transaction output
-* Tx     ---- transaction
-* Block  ---- block
-* MerkleTree ----- MerkleTree object
-* SigningKey ------ privite key
-* VerifyingKey ----- publick key
-* Wallet ----- wallet
-
-
-Code example
-========
-
-1 General 
--------
-```python
-   >>> from simchain import Network
-   >>> net = Network()
+```bash
+pip install simchain
 ```
--------
-The code above created a blockchain network. The default peers number is 12 and every peer obtain equal money 100000 fen (yuan,jiao,fen) at the very begining.We can check the peers number and balance as follows.
-```python
-   >>> net.nop
-   12
-   >>> net.peers
-   [peer(100, 51), peer(7, 13), peer(65, 74), peer(0, 95), peer(46, 59), peer(12, 5), peer(37, 76), peer(78, 71), peer(28, 75), peer(48, 51), peer(66, 44), peer(41, 75)]
-   >>> net.peers[0].get_balance()
-   >>> 100000
-```
-------
-Now,we can let the peers make transactions each other like this.
-```python
-   >>> satoshi = net.peers[0]
-   >>> john = net.peers[4]
-   >>> satoshi.get_balance() == john.get_balance() == 100000
-   True
-   >>> len(satoshi.get_utxo()) == len(john.get_utxo()) == 1
-   True
-   >>> satoshi.create_transaction(john.addr,100)
-   >>> satoshi.broadcast_transaction()
-```
-------
-We named two peers satoshi and john respectively. They both got 10000 fen and one UTXO at the beggining. Let satoshi create a transaction which sends 100 fen to john and broadcast it. 'addr' means address same as in bitcoin.
-```python
-   >>> satoshi.get_balance()
-   99890
-   >>> john.get_balance()
-   100100
-```
-------
-It seems that the transaction succeeded. However, why 99890 not 99900? where is the lost 10 fen?
-```python
-   >>> satoshi.get_utxo()
-   [UTXO(vout:Vout(to_addr:1BwmfFdQwnAz78PcdrzSgBUpRYZbbMSY7L,value:99890),pointer:Pointer(tx_id:d7208876508ddeca918bdf930cc6d35eaf859487fec5d5d0146305dd5ac1950c,n:1))]
-   99890
-   >>> john.get_utxo()
-   [UTXO(vout:Vout(to_addr:1KP1TUiWJStHmUwgvZQmgd3GwDtExr3kFH,value:100000),pointer:Pointer(tx_id:4703858c430626c430f1947c8c1217b6eec1840cfd0b42ab5bd66067cb52eb49,n:4)), UTXO(vout:Vout(to_addr:1KP1TUiWJStHmUwgvZQmgd3GwDtExr3kFH,value:100),pointer:Pointer(tx_id:d7208876508ddeca918bdf930cc6d35eaf859487fec5d5d0146305dd5ac1950c,n:0))]
-   >>> satoshi.get_unconfirmed_utxo()
-   [UTXO(vout:Vout(to_addr:1BwmfFdQwnAz78PcdrzSgBUpRYZbbMSY7L,value:99890),pointer:Pointer(tx_id:d7208876508ddeca918bdf930cc6d35eaf859487fec5d5d0146305dd5ac1950c,n:1))]
-   >>> john.get_unconfirmed_utxo()
-   [UTXO(vout:Vout(to_addr:1KP1TUiWJStHmUwgvZQmgd3GwDtExr3kFH,value:100),pointer:Pointer(tx_id:d7208876508ddeca918bdf930cc6d35eaf859487fec5d5d0146305dd5ac1950c,n:0))]
-```
-------
-We found satoshi got only one UTXO with 99890 fen, but unconfirmed. john had two UTXOs, 10000 fen and 100 fen (unconfirmed) respectively. The unconfirmed 100 fen UTXO came from satoshi. Why was that? Where is the lost 10 fen? 
-```python
-   >>> net.consensus()
-   2018-11-13 16:16:28,002 - 7 peers are mining
-   2018-11-13 16:16:36,401 - peer(90, 8)(pid=10) is winner,8.335185527801514 secs used
-   2018-11-13 16:16:37,643 - Block(hash:000017b37e84cfb6f8f251edf089e2b48723edf0aaef27092b048b40d0952e23) received by 11 peers)
-   >>> satoshi.get_unconfirmed_utxo()
-   []
-   >>> john.get_unconfirmed_utxo()
-   []
-   >>> satoshi.get_balance()
-   99890
-   >>> john.get_balance()
-   100100
-   >>> ben = net.peers[10]
-   >>> ben.get_balance()
-   100510
-```
-------
-After the consensus reached, we found both satoshi and john had uncomfirmed UTXO no more.The mining winner --ben (pid = 10) got 510 fen increased,500 mining reward and 10 transaction fee (The lost 10 fen). The transaction finished untill the consensus reached.
-```python
-   >>> net.make_random_transactions()
-   >>> net.consensus()
-```
-------
-We can also use two lines above to make random transactions and reach one consensus.
-```python
-   >>> alice = net.peers[-1]
-   >>> alice.get_balance()
-   0
-   >>> alice.get_utxo()
-   []
-   >>> alice.blockchain == satoshi.blockchain
-   True
-   >>> len(alice.blockchain)
-   3
-```
-------
-We can also add new user (peer) into the network. However, the newer(alice) got no money.Satoshi and john got money since the system gave them money in  the genesis block at the begining. alice had the same blockchain as satoshi had because when a new peer joins in the system, it has to update the blockchain according to the old full peer.Meanwhile, the blockchain increased to 3 since two consensuses reached by far.
 
------
-2 Wallet and keys
------
-```python
-   >>> satoshi.wallet.keys
-   [keys pair]
-   >>> satoshi.wallet.keys[0]
-   keys pair
-   >>> satoshi.wallet.keys[0].sk
-   <simchain.ecc.SigningKey object at 0x0000016329813DA0>
-   >>> satoshi.wallet.keys[0].sk.to_bytes()
-   b'\xad\xd5\xea\xd9\x89&_\x1aH\xbd\xd4dl\xde\xe4\xbc\xc4\xe5J\xbeyw|\xf5&\xa76%Y\xe1\x9a\xc4'
-   >>> satoshi.wallet.keys[0].pk.to_bytes()
-   b'\x0b.\xc4&CLP\xf7\xbb\x92~\xcd\x10\xf91\xb8\xe5)\x15^)\xcb\x8b\x13\xe4\x7f\x1d\xa1)v\xe5\xe1\xb9Q\xbf\xa2\x1fc\x1f#\xef\xa1\xe2L\xdb\x12\xe4\xa0\xc8\x8d$\x9f4\x8a\xf9\x02\x18iIV_\xa4\xd4p'
-   >>> type(satoshi.wallet.keys[0].sk)
-   <class 'simchain.ecc.SigningKey'>
-   >>> type(satoshi.wallet.keys[0].pk)
-   <class 'simchain.ecc.VerifyingKey'>
-   >>> satoshi.wallet.addrs[0]
-   '1DnxfAWqMPW2nvQug2x2ocPvrM7Fjf2g55'
+从源码安装（推荐使用 [uv](https://docs.astral.sh/uv/)）：
+
+```bash
+uv sync
+uv run python -c "from simchain import Network; print(Network())"
 ```
------
-Every peer has a Wallet attribute.Wallet consists of key pair (SigningKey and VerifyingKey object) and adrress list. 
-```python
-   >>> len(satoshi.wallet.keys)
-   1
-   >>> satoshi.wallet.generate_keys()
-   >>> len(satoshi.wallet.keys)
-   2
-   >>> len(satoshi.wallet.addrs)
-   2
+
+如需使用格密码实验模块 `simchain.lbc`，安装可选依赖：
+
+```bash
+uv sync --extra lbc
 ```
------
+
+## 使用场景
+
+- **教学**：像比特币模拟器一样，直观观察数据在 P2P 节点之间的流动。
+- **研究**：用于算法验证；后续也可作为网络延迟与压力测试工具。
+
+## 算法
+
+- 哈希函数：双 SHA-256
+- 数字签名：ECDSA（secp256k1）
+- 格密码：提供实验性实现（`simchain.lbc`，需要 NumPy 2.x）
+
+## 数据类型
+
+| 类型 | 说明 |
+| --- | --- |
+| `Pointer` | 指向某笔交易未花费输出的指针 |
+| `Vin` | 交易输入 |
+| `Vout` | 交易输出 |
+| `UTXO` | 未花费交易输出 |
+| `Tx` | 交易 |
+| `Block` | 区块 |
+| `MerkleTree` | Merkle 树 |
+| `SigningKey` | 私钥 |
+| `VerifyingKey` | 公钥 |
+| `Wallet` | 钱包 |
+
+## 示例
+
+### 1. 创建网络
+
+```pycon
+>>> from simchain import Network
+>>> net = Network()
+>>> net.number_of_on_peers
+12
+>>> net.on_peers[0].get_balance()
+100000
+```
+
+默认创建 12 个节点，每个节点在创世区块中获得 100000 分。
+`net.on_peers` 是在线节点列表，`net.off_peers` 是离线节点列表；`net.peers` 与 `net.nop` 作为兼容接口保留。
+
+### 2. 发起交易
+
+```pycon
+>>> satoshi = net.on_peers[0]
+>>> john = net.on_peers[4]
+>>> satoshi.create_transaction(john.addr, 100)
+>>> satoshi.broadcast_transaction()
+>>> satoshi.get_balance()
+99890
+>>> john.get_balance()
+100100
+```
+
+发送 100 分，并支付 10 分手续费，因此发送方余额减少 110 分。
+交易在共识完成前处于未确认状态：
+
+```pycon
+>>> satoshi.get_unconfirmed_utxo()
+[...]
+>>> john.get_unconfirmed_utxo()
+[...]
+```
+
+### 3. 达成共识
+
+```pycon
+>>> net.consensus()
+```
+
+共识完成后：
+
+- 交易由未确认变为已确认；
+- 获胜矿工获得 500 分区块奖励和 10 分手续费；
+- 所有在线节点同步到新的区块链高度。
+
+也可以直接生成随机交易并达成一次共识：
+
+```pycon
+>>> net.make_random_transactions()
+>>> net.consensus()
+```
+
+### 4. 钱包与密钥
+
+每个节点都拥有一个钱包：
+
+```pycon
+>>> satoshi.wallet.keys
+[keys pair]
+>>> satoshi.wallet.keys[0].sk.to_bytes()
+b'...'
+>>> satoshi.wallet.keys[0].pk.to_bytes()
+b'...'
+>>> satoshi.wallet.addrs[0]
+'1DnxfAWqMPW2nvQug2x2ocPvrM7Fjf2g55'
+```
+
+生成新的密钥对与地址：
+
+```pycon
+>>> satoshi.wallet.generate_keys()
+>>> len(satoshi.wallet.keys)
+2
+>>> len(satoshi.wallet.addrs)
+2
+```
+
+`Wallet.addrs` 只保存由公钥推导出的钱包地址。
+
+## 开发
+
+```bash
+# 安装开发依赖
+uv sync --dev
+
+# 运行测试
+uv run pytest
+
+# 代码检查
+uv run ruff check .
+
+# 格式化代码
+uv run ruff format .
+
+# 构建 wheel 与 sdist
+uv build
+```
+
+## 许可证
+
+本项目使用 [Unlicense](LICENSE) 许可证。
